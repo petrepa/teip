@@ -260,7 +260,7 @@ class Printer {
         if (st.errors.length) throw new Error("printer error: " + st.errors.join(", "));
         if (!st.tape_mm) throw new Error("no tape loaded");
         let out;
-        try { out = this.mod.jobs(this.model, JSON.stringify(req), st.tape_mm); } catch (e) { throw new Error(pyError(e)); }
+        try { out = this.mod.jobs(this.model, JSON.stringify(req), st.tape_mm, st.media_type); } catch (e) { throw new Error(pyError(e)); }
         const [jobs, mm] = out.toJs(); out.destroy();
         const n = mm.length;
         let k = 0;

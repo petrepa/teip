@@ -34,6 +34,7 @@ PRINT_LAST = b"\x1a"
 # ESC i z byte n1 valid-flags (spec 4, "Print information command")
 PI_KIND, PI_WIDTH, PI_LENGTH, PI_RECOVER = 0x02, 0x04, 0x08, 0x80
 MEDIA_LAMINATED = 0x01
+HEAT_SHRINK = (0x11, 0x17)  # HSe tube 2:1 and 3:1, as status byte 11 and ESC i z n2 give them
 
 MEDIA_TYPE = {
     0x00: "no media",
@@ -86,6 +87,12 @@ class JobOptions:
     media_type: int = MEDIA_LAMINATED
 
 
+def for_media(o: JobOptions, media_type: int) -> JobOptions:
+    """Options for the cassette the printer reports. Heat-shrink tube must be declared in ESC i z,
+    or the printer stops with "wrong media", and it takes no half cut."""
+    return replace(o, media_type=media_type, half_cut=False) if media_type in HEAT_SHRINK else o
+
+
 def packbits(line: bytes) -> bytes:
     """TIFF PackBits, spec 4 "Select compression mode" example: 20x00 -> ED 00, 2x22 -> FF 22, 6 literals -> 05 ..."""
     out = bytearray()
@@ -131,7 +138,11 @@ def _page(printer: Printer, pins: TapePins, width_mm: int, image: Image.Image, o
     if printer.d460bt:
         # ptouch-print's verified sequence for this family: ESC i z with no valid flags and n9=2,
         # margin, compression mode, ESC i K only to chain, raster, ^Z. Never FF, never ESC i M.
-        out += bytes([0x1B, 0x69, 0x7A, 0, 0, width_mm, 0]) + n_lines.to_bytes(4, "little") + bytes([2, 0])
+        # Tube is the exception: n1/n2 = 0/0 on a tube cassette stops the PT-E560BT with "wrong media" and
+        # "Insert correct tape cassette"; it prints with n1 = kind|width|recover and n2 = 0x11 (2026-11-27, HSe 5.8 mm).
+        hs = o.media_type in HEAT_SHRINK
+        out += bytes([0x1B, 0x69, 0x7A, (PI_KIND | PI_WIDTH | PI_RECOVER) if hs else 0, o.media_type if hs else 0, width_mm, 0])
+        out += n_lines.to_bytes(4, "little") + bytes([2, 0])
         if first:  # auto cut: cuts the blank leader off the first label (a peel tab). Pages are sent as
             # separate jobs; on the later ones this would cut again where the previous page already half-cut.
             out += b"\x1biM\x40"

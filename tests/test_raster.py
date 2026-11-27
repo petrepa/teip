@@ -2,7 +2,7 @@ from PIL import Image
 import pytest
 
 from teip.printers import PRINTERS
-from teip.raster import INITIALIZE, INVALIDATE, JobOptions, build_job, build_jobs, packbits, parse_status, raster_lines
+from teip.raster import INITIALIZE, INVALIDATE, JobOptions, build_job, build_jobs, for_media, packbits, parse_status, raster_lines
 
 E560 = PRINTERS["PT-E560BT"]
 E550 = PRINTERS["PT-E550W"]
@@ -107,6 +107,23 @@ def test_e560bt_family_sequence():
         assert b"\x1biK" + bytes([k]) in p
     single = build_job(E560, 9, [blank(E560, 9, 3)])
     assert b"\x1biK\x0c" in single and single.endswith(b"\x1a")  # half-cut bit on: leading cut becomes a half cut
+
+
+def print_info(job: bytes) -> bytes:
+    """ESC i z n1 n2 n3 (valid flags, media type, width)."""
+    i = job.index(b"\x1biz")
+    return job[i + 3 : i + 6]
+
+
+def test_heat_shrink_tube_declared_in_print_information():
+    # n2 = 0 on a tube cassette stops the PT-E560BT with "wrong media" (2026-11-27, HSe 5.8 mm 2:1)
+    tze = build_job(E560, 6, [blank(E560, 6, 3)], for_media(JobOptions(), 0x01))
+    hs = build_job(E560, 6, [blank(E560, 6, 3)], for_media(JobOptions(), 0x11))
+    assert print_info(tze) == bytes([0x00, 0x00, 6]) and b"\x1biK\x0c" in tze  # TZe: bytes as before
+    assert print_info(hs) == bytes([0x86, 0x11, 6]) and b"\x1biK\x08" in hs  # tube: kind|width|recover, no half cut
+    e550 = build_job(E550, 6, [blank(E550, 6, 3)] * 2, for_media(JobOptions(), 0x17))
+    assert print_info(e550) == bytes([0x86, 0x17, 6]) and b"\x1biK\x08" in e550 and b"\x1biK\x0c" not in e550
+    assert for_media(JobOptions(), 0x03) == JobOptions()  # non-laminated TZe: untouched
 
 
 def test_jobs_split_by_size():

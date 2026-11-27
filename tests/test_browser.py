@@ -31,6 +31,14 @@ def test_jobs_bytes_and_lengths():
     assert mm == [pytest.approx(37 + 2 * 2.0, abs=0.2)]
 
 
+def test_jobs_declare_heat_shrink_tube():
+    raw = bytearray(32)
+    raw[0], raw[1], raw[10], raw[11] = 0x80, 0x20, 6, 0x11
+    st = json.loads(browser.status(bytes(raw)))
+    jobs, _ = browser.jobs("PT-E560BT", json.dumps({"labels": [{"lines": ["x"]}]}), st["tape_mm"], st["media_type"])
+    assert b"\x1biz\x86\x11\x06" in jobs[0]
+
+
 def test_jobs_refuse_other_tape():
     req = json.dumps({"labels": [{"lines": ["x"], "tape_mm": 12}]})
     with pytest.raises(ValueError, match="12"):

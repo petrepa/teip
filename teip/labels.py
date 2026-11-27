@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from .config import Config
 from .printers import Printer, dots
-from .raster import JobOptions, build_jobs
+from .raster import JobOptions, build_jobs, for_media
 from .render import Design, gridfinity_length_mm, render, strip_preview
 
 ICON_EXT = (".png", ".jpg", ".jpeg", ".bmp", ".gif")
@@ -137,10 +137,11 @@ class Pipeline:
             raise ValueError(f"design is for {sorted(wanted)} mm tape but printer has {tape_mm} mm")
         return req.model_copy(update={"labels": [s.model_copy(update={"tape_mm": None}) for s in req.labels]})
 
-    def jobs(self, req: PrintRequest, tape_mm: int) -> tuple[list[bytes], list[float]]:
-        """Printer jobs for the loaded tape, and each label's length in mm with its margins (for wait estimates)."""
+    def jobs(self, req: PrintRequest, tape_mm: int, media_type: int = 0) -> tuple[list[bytes], list[float]]:
+        """Printer jobs for the loaded tape (media_type: status byte 11), and each label's length in mm with
+        its margins (for wait estimates)."""
         ims = self.images(req, tape_mm)
-        o = self.job_options(req.options)
+        o = for_media(self.job_options(req.options), media_type)
         dpi_x = self.printer.hires_dpi if o.hires else self.printer.dpi
         mm = [(im.width + 2 * o.margin_dots) * 25.4 / dpi_x for im in ims]
         return build_jobs(self.printer, tape_mm, ims, o, self.printer.max_job_bytes), mm

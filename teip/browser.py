@@ -42,11 +42,11 @@ def preview(model: str, request: str, tape_mm: int) -> list:
     return [png, headers["X-Dots"], headers["X-Dpi"]]
 
 
-def jobs(model: str, request: str, tape_mm: int) -> list:
-    """[[job bytes, ...], [label length in mm, ...]] for the tape the printer reports."""
+def jobs(model: str, request: str, tape_mm: int, media_type: int = 0) -> list:
+    """[[job bytes, ...], [label length in mm, ...]] for the tape and media type the printer reports."""
     pipe = _pipe(model)
     req = pipe.for_loaded_tape(PrintRequest.model_validate_json(request), tape_mm)
-    job_list, mm = pipe.jobs(req, tape_mm)
+    job_list, mm = pipe.jobs(req, tape_mm, media_type)
     return [job_list, mm]
 
 
@@ -62,7 +62,7 @@ def status_request() -> bytes:
 def status(raw) -> str:
     """raw: the 32-byte packet; a JS Uint8Array arrives as a JsProxy with to_bytes()."""
     st = parse_status(raw.to_bytes() if hasattr(raw, "to_bytes") else bytes(raw))
-    return json.dumps({"tape_mm": st.width_mm, "media": st.media, "errors": st.errors,
+    return json.dumps({"tape_mm": st.width_mm, "media": st.media, "media_type": st.media_type, "errors": st.errors,
                        "status_type": st.status_type, "phase_type": st.phase_type})
 
 

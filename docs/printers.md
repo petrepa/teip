@@ -9,7 +9,7 @@ There is no PDF or image export for printing elsewhere either.
 
 | Printer | USB | Bluetooth | Status |
 |---|---|---|---|
-| PT-E560BT | ✓ | ✓ | **Works** over USB. Through the teip server: single labels, half-cut strips, chain printing. Straight from the browser (WebUSB, Chrome on Windows): single labels; strips not tried yet. Bluetooth untested. |
+| PT-E560BT | ✓ | ✓ | **Works** over USB. Through the teip server: single labels, half-cut strips, chain printing. Straight from the browser (WebUSB, Chrome on Windows): single labels; strips not tried yet. Bluetooth untested. Heat-shrink tube (HSe): a single label on 5.8 mm HSe 2:1 through the teip server; it prints in the TZe print area for the width, which is a little wider than Brother's tube area, and with no half cut. |
 | PT-P700 | ✓ | | Untested. Its "Editor Lite" switch must be **off**, or it shows up as a USB drive instead of a printer. |
 | PT-P710BT | ✓ | ✓ | Untested. No half cutter. |
 | PT-E550W, PT-P750W | ✓ | | Untested. The models Brother's raster reference is written for. |

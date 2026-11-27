@@ -10,7 +10,7 @@ from typing import Protocol
 from PIL import Image
 
 from .printers import BY_PID, USB_VID, Printer
-from .raster import INITIALIZE, INVALIDATE, STATUS_REQUEST, JobOptions, Status, build_job, build_jobs, parse_status
+from .raster import INITIALIZE, INVALIDATE, STATUS_REQUEST, JobOptions, Status, build_job, build_jobs, for_media, parse_status
 from .render import strip_preview
 
 STATUS_COMPLETED, STATUS_ERROR = 0x01, 0x02
@@ -165,6 +165,7 @@ class UsbBackend:
                 raise RuntimeError("printer error: " + ", ".join(st.errors))
             if st.width_mm == 0:
                 raise RuntimeError("no tape loaded")
+            opts = for_media(opts, st.media_type)
             jobs = build_jobs(self.printer, st.width_mm, images, opts, self.printer.max_job_bytes)
             log.info("batch: %d labels, %d bytes in %d job(s), options %s", len(images), sum(map(len, jobs)), len(jobs), opts)
             dpi_x = self.printer.hires_dpi if opts.hires else self.printer.dpi
